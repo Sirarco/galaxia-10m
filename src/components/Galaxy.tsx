@@ -44,13 +44,23 @@ export function Galaxy() {
   useFrame((state, delta) => {
     if (!groupRef.current) return;
     
-    // Rotación continua si la cámara está libre
+   // Rotación continua si la cámara está libre
     if (!focusTargetRef.current) {
       groupRef.current.rotation.y += delta * 0.05;
     } else {
-      // Interpolación (Lerp) hacia el objetivo seleccionado
+      // Cinemática Lerp GPU pura (Vector Normalizado)
       const target = focusTargetRef.current;
-      const offsetPos = target.clone().add(new Vector3(0, 0, 5));
+      
+      // 1. Calculamos el vector normal (dirección desde el centro de la galaxia hacia el astro)
+      const direction = target.clone().normalize();
+      
+      // 2. Si el objetivo es el centro exacto (El Sol), le damos un eje por defecto para evitar valores nulos
+      if (direction.lengthSq() === 0) direction.set(0, 0, 1);
+      
+      // 3. Nos posicionamos 5 unidades "hacia afuera" del astro en su misma órbita
+      const offsetPos = target.clone().add(direction.multiplyScalar(5));
+      
+      // 4. Aplicamos la rotación global a nuestra nueva posición
       offsetPos.applyEuler(groupRef.current.rotation);
       const worldTarget = target.clone().applyEuler(groupRef.current.rotation);
 
