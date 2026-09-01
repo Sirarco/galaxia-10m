@@ -15,6 +15,27 @@ function App() {
         <Galaxy />
         <OrbitControls enableDamping dampingFactor={0.05} />
       </Canvas>
+      // ... código anterior (dentro de tu contenedor principal)
+<Canvas>
+  {/* Aquí va tu iluminación y el componente <Galaxy /> */}
+</Canvas>
+
+{/* INYECCIÓN UI OVERLAY: Desacoplada de WebGL */}
+<div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '24px', boxSizing: 'border-box', color: '#fff', fontFamily: 'monospace' }}>
+  
+  {/* HUD Top: Telemetría */}
+  <div style={{ textShadow: '0 0 10px rgba(0, 255, 200, 0.8)', color: '#00ffcc', letterSpacing: '1px' }}>
+    NODOS ACTIVOS: 4.004 / 10.000.000
+  </div>
+  
+  {/* HUD Bottom: Autoría */}
+  <div style={{ textAlign: 'right', pointerEvents: 'auto', fontSize: '12px', opacity: 0.6, transition: 'opacity 0.2s' }}
+       onMouseEnter={(e) => e.currentTarget.style.opacity = '1'}
+       onMouseLeave={(e) => e.currentTarget.style.opacity = '0.6'}>
+    Creado por: Marco A.L.V. <a href="TU_ENLACE_AQUI" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', fontSize: '14px', marginLeft: '4px' }}>🚀</a>
+  </div>
+</div>
+// ... código posterior
 
       {selectedStar && (
         <div style={{
