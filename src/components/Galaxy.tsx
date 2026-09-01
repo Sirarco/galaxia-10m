@@ -160,7 +160,7 @@ export function Galaxy() {
         onPointerOver={(e) => { document.body.style.cursor = 'pointer'; e.stopPropagation(); }}
         onPointerOut={() => { document.body.style.cursor = 'default'; }}
       >
-        <sphereGeometry args={[0.5, 16, 16]} />
+        <sphereGeometry args={[0.4, 6, 6]} />
         <meshBasicMaterial color="#ffffff" />
       </instancedMesh>
     </group>
