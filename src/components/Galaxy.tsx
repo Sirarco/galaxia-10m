@@ -2,7 +2,7 @@
 
 // ... código anterior (imports de React)
 import { useRef, useMemo, useEffect } from 'react'
-import * as THREE from 'three'
+// import * as THREE from 'three'
 import { InstancedMesh, Object3D, Color } from 'three'
 // ELIMINADA LA LÍNEA: import { ThreeEvent } from '@react-three/fiber'
 import { supabase } from '../supabase'
