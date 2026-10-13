@@ -1,38 +1,77 @@
 import { Canvas } from '@react-three/fiber'
 import { Galaxy } from './components/Galaxy'
+import { useGalaxyStore } from './store'
+import { supabase } from './supabase'
 
 export default function App() {
+  const isModalOpen = useGalaxyStore((state) => state.isModalOpen);
+  const selectedStarId = useGalaxyStore((state) => state.selectedStar);
+  const closeModal = useGalaxyStore((state) => state.closeModal);
+  const stars = useGalaxyStore((state) => state.stars);
+
+  // Buscamos la data real de la estrella seleccionada
+  const activeStar = stars.find(s => String(s.id) === String(selectedStarId));
+  const safeId = selectedStarId ? String(selectedStarId) : '';
+  const isSpecial = safeId.includes('sol') || safeId.includes('planeta');
+
+  // Normalizamos la data (Real vs Fallback para planetas)
+  const displayData = (activeStar || isSpecial) ? {
+    id: safeId,
+    owner: activeStar?.owner_nickname || (isSpecial ? 'Sistema' : 'Nadie'),
+    status: activeStar?.status || (isSpecial ? 'arrendable' : 'disponible'),
+    price: activeStar?.price || (isSpecial ? '5.000 ETH' : '100 USD')
+  } : null;
+
+  // Controlador de Transacción
+  const handleTransaction = async () => {
+    if (!displayData || displayData.status.toLowerCase() !== 'disponible') return;
+    
+    const nickname = window.prompt("🚀 Ingresa tu Nickname para reclamar esta estrella:");
+    if (!nickname || nickname.trim() === "") return;
+
+    // Mutación en BD
+    const { error } = await supabase
+      .from('stars')
+      .update({ 
+        status: 'comprada', 
+        owner_nickname: nickname.trim(),
+        color: '#00ffcc' // Mutación visual a color cian al comprar
+      })
+      .eq('id', displayData.id)
+      .eq('status', 'disponible'); // Candado de seguridad concurrente
+
+    if (error) {
+      alert("Error: Es posible que alguien más acabe de comprar esta estrella o haya un problema de conexión.");
+    } else {
+      alert(`¡Felicidades ${nickname.trim()}! La estrella ahora es tuya.`);
+    }
+  };
+
   return (
-    <div style={{ width: '100vw', height: '100dvh', position: 'relative', background: '#000' }}>
+    <div style={{ width: '100vw', height: '100dvh', position: 'relative', background: '#000', overflow: 'hidden' }}>
       
       <Canvas
-        // 1. Limita la resolución máxima a 1.5x (evita saturación en pantallas 3x / 120Hz como el S24 FE)
         dpr={[1, 1.5]}
-        
-        // 2. Parámetros WebGL de alto rendimiento y fondo opaco
         gl={{
           antialias: true,
-          alpha: false, // Evita parpadeos blancos del compositor móvil
+          alpha: false,
           powerPreference: 'high-performance',
           stencil: false,
           depth: true
         }}
-        
-        // 3. Ajuste de planos de cámara (Near/Far balanceados para mayor precisión Z)
         camera={{
           position: [0, 0, 80],
           fov: 60,
           near: 0.5,
           far: 600
         }}
-        
         style={{ width: '100%', height: '100%', background: '#000000' }}
       >
         <Galaxy />
       </Canvas>
 
-      {/* Capa HUD desacoplada */}
-      <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '24px', boxSizing: 'border-box', color: '#fff', fontFamily: 'monospace' }}>
+      {/* Capa HUD Base */}
+      <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '24px', boxSizing: 'border-box', color: '#fff', fontFamily: 'monospace', zIndex: 5 }}>
         <div style={{ textShadow: '0 0 10px rgba(0, 255, 200, 0.8)', color: '#00ffcc', letterSpacing: '1px' }}>
           NODOS ACTIVOS: 4.004 / 10.000.000
         </div>
@@ -41,6 +80,61 @@ export default function App() {
         </div>
       </div>
 
+      {/* Modal de Inspección Sci-Fi */}
+      <div style={{
+        position: 'absolute',
+        top: '24px',
+        right: '24px',
+        width: '300px',
+        padding: '24px',
+        boxSizing: 'border-box',
+        background: 'rgba(10, 15, 30, 0.65)',
+        backdropFilter: 'blur(12px)',
+        WebkitBackdropFilter: 'blur(12px)',
+        border: '1px solid rgba(0, 255, 204, 0.3)',
+        borderRadius: '8px',
+        boxShadow: '0 8px 32px 0 rgba(0, 0, 0, 0.7)',
+        color: '#fff',
+        fontFamily: 'monospace',
+        pointerEvents: isModalOpen ? 'auto' : 'none',
+        zIndex: 10,
+        transform: `translate3d(${isModalOpen ? '0' : '120%'}, 0, 0)`,
+        opacity: isModalOpen ? 1 : 0,
+        transition: 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease-out',
+        willChange: 'transform, opacity'
+      }}>
+        {displayData && (
+          <>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '12px', marginBottom: '16px' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', color: '#00ffcc', textTransform: 'uppercase', letterSpacing: '2px' }}>Astro Data</h3>
+              <button onClick={closeModal} style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '16px', padding: '0' }}>✕</button>
+            </div>
+            <div style={{ fontSize: '14px', lineHeight: '2' }}>
+              <p style={{ margin: 0 }}><strong>ID:</strong> <span style={{ opacity: 0.8 }}>{displayData.id.substring(0, 8)}</span></p>
+              <p style={{ margin: 0 }}><strong>PROPIETARIO:</strong> <span style={{ opacity: 0.8 }}>{displayData.owner}</span></p>
+              <p style={{ margin: 0 }}><strong>ESTADO:</strong> <span style={{ color: displayData.status.toLowerCase() === 'disponible' ? '#33ff57' : displayData.status.toLowerCase() === 'comprada' ? '#00ffcc' : '#ffc107', textTransform: 'capitalize' }}>{displayData.status}</span></p>
+              <p style={{ margin: 0 }}><strong>VALOR:</strong> <span style={{ opacity: 0.8 }}>{displayData.price}</span></p>
+            </div>
+            <button 
+              onClick={handleTransaction}
+              style={{
+              marginTop: '24px', width: '100%', padding: '12px',
+              background: displayData.status.toLowerCase() === 'disponible' ? 'rgba(0, 255, 204, 0.1)' : 'rgba(255, 255, 255, 0.05)', 
+              border: displayData.status.toLowerCase() === 'disponible' ? '1px solid #00ffcc' : '1px solid rgba(255,255,255,0.2)',
+              color: displayData.status.toLowerCase() === 'disponible' ? '#00ffcc' : '#888', 
+              cursor: displayData.status.toLowerCase() === 'disponible' ? 'pointer' : 'not-allowed', 
+              fontWeight: 'bold', letterSpacing: '1px',
+              transition: 'background-color 0.2s ease',
+              borderRadius: '4px'
+            }}
+            onMouseOver={(e) => { if(displayData.status.toLowerCase() === 'disponible') e.currentTarget.style.backgroundColor = 'rgba(0, 255, 204, 0.3)'}}
+            onMouseOut={(e) => { if(displayData.status.toLowerCase() === 'disponible') e.currentTarget.style.backgroundColor = 'rgba(0, 255, 204, 0.1)'}}
+            >
+              {displayData.status.toLowerCase() === 'disponible' ? 'COMPRAR ASTRO' : displayData.status.toLowerCase() === 'arrendable' ? 'ARRENDAR' : 'NO DISPONIBLE'}
+            </button>
+          </>
+        )}
+      </div>
     </div>
   )
 }
