@@ -101,8 +101,8 @@ export function Galaxy() {
 
   useEffect(() => {
     const fetchStars = async () => {
-      // MODIFICACIÓN: Agregamos status, owner_nickname y price al SELECT
-      const { data } = await supabase.from('stars').select('id, x, y, z, color, status, owner_nickname, price').limit(STAR_COUNT);
+      // MODIFICACIÓN: Agregamos custom_data al final del select
+      const { data } = await supabase.from('stars').select('id, x, y, z, color, status, owner_nickname, price, custom_data').limit(STAR_COUNT);
       if (data) setStars(data);
     };
     fetchStars();
