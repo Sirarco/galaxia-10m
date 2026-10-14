@@ -5,6 +5,7 @@ import { InstancedMesh, Object3D, Color, Vector3, Group } from 'three'
 import { OrbitControls } from '@react-three/drei'
 import { supabase } from '../supabase'
 import { useGalaxyStore } from '../store'
+import { StarInterior } from './StarInterior'
 
 const STAR_COUNT = 4000;
 
@@ -139,12 +140,11 @@ export function Galaxy() {
     hitboxMeshRef.current.computeBoundingSphere();
   }, [stars, dummy, color]);
 
-  const handleStarClick = (e: any) => {
+const handleStarClick = (e: any) => {
     e.stopPropagation();
     if (e.instanceId !== undefined) {
       const selectedStar = stars[e.instanceId];
       if (selectedStar) {
-        // Casting explícito a String para asegurar consistencia con App.tsx
         setSelectedStar(String(selectedStar.id));
         focusTargetRef.current = new Vector3(selectedStar.x, selectedStar.y, selectedStar.z);
         isTravelingRef.current = true;
@@ -153,8 +153,15 @@ export function Galaxy() {
     }
   };
 
+  // --- NUEVAS VARIABLES PARA EL INTERRUPTOR ---
+  const isEntered = useGalaxyStore((state) => state.isEntered);
+  const activeStarColor = stars.find(s => String(s.id) === String(useGalaxyStore.getState().selectedStar))?.color || '#00ffcc';
+  // --------------------------------------------
+
   return (
     <>
+    {!isEntered ? (
+        <>
       <OrbitControls 
         ref={controlsRef} 
         makeDefault 
@@ -228,6 +235,11 @@ export function Galaxy() {
         </instancedMesh>
 
       </group>
+        </>
+      ) : (
+        /* SI EL INTERRUPTOR ESTÁ ACTIVADO, DIBUJA SOLO ESTO: */
+        <StarInterior color={activeStarColor} />
+      )}
     </>
   );
 }
